@@ -19,9 +19,21 @@
 
 use decdab_core::{Error, Result};
 
-/// Airspy's USB IDs (Airspy / Airspy R2 / Mini all use these).
+/// Airspy's USB IDs (Airspy / Airspy R2 / Mini all use these, and a
+/// HydraSDR RFOne before firmware 1.0.2).
 pub const VENDOR_ID: u16 = 0x1D50;
 pub const PRODUCT_ID: u16 = 0x60A1;
+/// The HydraSDR RFOne's registered USB ID (VID, PID) from firmware 1.0.2 on
+/// (rfone_fw `m0/usb_descriptor.c`; libhydrasdr `hydrasdr.c`, its device
+/// registry). The RFOne is an Airspy R2 descendant with the same vendor
+/// protocol and bias tee GPIO (rfone_fw `common/core.h`).
+pub const HYDRASDR_ID: (u16, u16) = (0x38AF, 0x0001);
+
+/// A device with this USB ID is one the driver opens: an Airspy, or a
+/// HydraSDR RFOne on either of its IDs.
+pub fn is_supported(vid: u16, pid: u16) -> bool {
+    (vid, pid) == (VENDOR_ID, PRODUCT_ID) || (vid, pid) == HYDRASDR_ID
+}
 /// The bulk IN endpoint the samples arrive on.
 pub const ENDPOINT_IN: u8 = 0x81;
 
@@ -251,6 +263,8 @@ pub fn iq_rate_index(rates: &[u32]) -> Result<(u16, u32)> {
 pub fn board_name(id: u8) -> &'static str {
     match id {
         0 => "AIRSPY",
+        // rfone_fw `common/core.h` `BOARD_ID_HYDRASDR`, firmware 1.0.2 on.
+        1 => "HYDRASDR RFONE",
         0xFF => "INVALID",
         _ => "unknown board",
     }
@@ -579,6 +593,14 @@ mod tests {
         );
         assert_eq!(parse_version(b"abc"), "abc");
         assert_eq!(board_name(0), "AIRSPY");
+        assert_eq!(board_name(1), "HYDRASDR RFONE");
+    }
+
+    #[test]
+    fn the_hydrasdrs_registered_usb_id_is_opened() {
+        assert!(is_supported(0x1D50, 0x60A1));
+        assert!(is_supported(0x38AF, 0x0001));
+        assert!(!is_supported(0x1D50, 0x6089), "a HackRF is not one");
     }
 
     #[test]
