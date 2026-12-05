@@ -4,6 +4,8 @@
 //! Speaks the Airspy's USB vendor protocol (`airspy_proto`) through `nusb`,
 //! the same library the HackRF driver sits on: no libairspy, no libusb, no
 //! DLLs. On Windows the Airspy must be bound to the WinUSB driver (Zadig).
+//! A HydraSDR RFOne opens too (USB 1D50:60A1, or 38AF:0001 from its firmware
+//! 1.0.2 on): its vendor protocol is the R2's.
 //! The requests, their encodings and the gain tables are libairspy's
 //! (`airspy.c` in airspyone_host, Copyright (c) 2013-2016 Benjamin Vernoux,
 //! Ian Gilmour, Youssef Touil and others; BSD-3-Clause), written out here.
@@ -62,10 +64,10 @@ impl Inner {
     fn open() -> Result<Inner> {
         let info = nusb::list_devices()
             .map_err(|e| map_err(format!("cannot list the USB devices: {e}")))?
-            .find(|d| d.vendor_id() == proto::VENDOR_ID && d.product_id() == proto::PRODUCT_ID)
+            .find(|d| proto::is_supported(d.vendor_id(), d.product_id()))
             .ok_or_else(|| {
                 Error::Other(
-                    "no Airspy found. Is it plugged in, not in use by another program, \
+                    "no Airspy or HydraSDR found. Is it plugged in, not in use by another program, \
                      and on the WinUSB driver (Zadig)?"
                         .into(),
                 )
