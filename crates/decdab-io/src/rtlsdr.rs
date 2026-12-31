@@ -347,7 +347,9 @@ mod tests {
 
     /// Live: `cargo test -p decdab-io --release --features rtlsdr live_rtlsdr -- --ignored --nocapture`.
     /// Receive only, antenna power off. Streams 3 s at 12B and reports the
-    /// rate, the level and the buffers dropped; then retunes to 11D.
+    /// rate, the level and the buffers dropped; then retunes to 11D, and
+    /// changes the frequency and the gain after pauses (a Blog V4 stalls the
+    /// first write after one).
     #[test]
     #[ignore = "needs an RTL-SDR attached"]
     fn live_rtlsdr() {
@@ -372,5 +374,18 @@ mod tests {
         assert!(src.retune(222_064_000.0).expect("retune"));
         src.read(&mut buf).expect("read after retune");
         assert_eq!(src.control().settings().center_hz, 222_064_000);
+        let c = src.control();
+        for hz in [178_352_000, 222_064_000, 227_360_000] {
+            std::thread::sleep(Duration::from_millis(600));
+            c.set_center(hz).expect("retune after a pause");
+            let locked = c.dev.rtl.lock().unwrap().locked();
+            eprintln!("{} MHz, PLL locked: {locked}", hz as f64 / 1e6);
+            std::thread::sleep(Duration::from_millis(600));
+            c.set_gains(RtlGains {
+                agc: false,
+                db10: 297,
+            })
+            .expect("gain change after a pause");
+        }
     }
 }
