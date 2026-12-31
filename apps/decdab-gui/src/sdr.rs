@@ -254,7 +254,7 @@ impl Optimiser {
         }
         // The point is measured. The level and the clipping are the last
         // second's, all of it after the change.
-        let mean = |(s, n): (f32, u32)| (n > 0).then(|| s / n as f32);
+        let mean = |(s, n): (f32, u32)| (n > 0).then_some(s / n as f32);
         let locked = self.mer.1 * 2 >= self.samples.max(1);
         let point = Point {
             gains: self.current,
@@ -472,7 +472,7 @@ impl AirOptimiser {
         let locked = self.mer.1 * 2 >= self.samples.max(1);
         let point = AirPoint {
             preset: self.current,
-            mer: (locked && self.mer.1 > 0).then(|| self.mer.0 / self.mer.1 as f32),
+            mer: (locked && self.mer.1 > 0).then_some(self.mer.0 / self.mer.1 as f32),
             rms_dbfs: r.rms_dbfs,
             spoiled: r.clip_percent > CLIP_PERCENT || r.rms_dbfs > TOO_HOT_DBFS,
         };
