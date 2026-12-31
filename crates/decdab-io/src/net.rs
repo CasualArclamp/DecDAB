@@ -886,11 +886,11 @@ mod tests {
 
     #[test]
     fn connect_fails_at_once_with_nothing_listening() {
-        let port = TcpListener::bind("127.0.0.1:0")
-            .unwrap()
-            .local_addr()
-            .unwrap()
-            .port();
+        // The near end of an open connection: nothing listens on its port,
+        // and no other test can get the port while the connection is open.
+        let l = TcpListener::bind("127.0.0.1:0").unwrap();
+        let held = TcpStream::connect(l.local_addr().unwrap()).unwrap();
+        let port = held.local_addr().unwrap().port();
         let e = NetIqSource::open(settings(
             NetMode::Connect,
             &format!("127.0.0.1:{port}"),

@@ -223,7 +223,7 @@ librtlsdr does (the RTL2832U's sample-clock register and the tuner's PLL
 reference). **Bias tee:** GPIO 0 is driven low at open and never high (a test
 checks every GPO write).
 
-**RTL-SDR Blog V4** (found by its USB strings, `RTLSDRBlog` / `Blog V4`): its
+**RTL-SDR Blog V4** (found by its USB strings, `RTLSDRBlog` / `Blog V4`; Windows can give no manufacturer string, which passes): its
 R828D runs from 28.8 MHz, not 16, and its inputs are switched by band (VHF for
 Band III) with its notch filters opened inside the FM band and Band III.
 
